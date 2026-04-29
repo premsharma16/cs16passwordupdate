@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS 1.6 — Server Password</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0c0f;
+      --panel: #10141a;
+      --border: #1e2a38;
+      --amber: #f0a830;
+      --amber-dim: #b07818;
+      --amber-glow: rgba(240, 168, 48, 0.15);
+      --green: #3ddc84;
+      --green-dim: #2a9a5c;
+      --red: #ff4444;
+      --text: #c8cdd4;
+      --text-dim: #5a6270;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Rajdhani', sans-serif;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Scanline overlay ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(30, 42, 56, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 42, 56, 0.3) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .header-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--amber-dim);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .header h1 {
+      font-family: var(--sans);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px var(--amber-glow);
+    }
+
+    .header .subtitle {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* ── Main card ── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--amber), transparent);
+      opacity: 0.6;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .card-header .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    .card-header .dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red);
+      animation: none;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── Password display ── */
+    .password-section {
+      padding: 32px 20px;
+      text-align: center;
+    }
+
+    .password-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .password-value {
+      font-family: var(--mono);
+      font-size: 36px;
+      font-weight: 400;
+      color: var(--amber);
+      letter-spacing: 6px;
+      text-shadow: 0 0 30px var(--amber-glow);
+      word-break: break-all;
+      user-select: all;
+      cursor: pointer;
+      padding: 12px 16px;
+      background: rgba(240, 168, 48, 0.04);
+      border: 1px dashed rgba(240, 168, 48, 0.15);
+      border-radius: 4px;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .password-value:hover {
+      background: rgba(240, 168, 48, 0.08);
+      border-color: rgba(240, 168, 48, 0.3);
+    }
+
+    .password-value.copied {
+      border-color: var(--green);
+      background: rgba(61, 220, 132, 0.05);
+    }
+
+    .password-empty {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text-dim);
+      font-style: italic;
+      padding: 20px;
+    }
+
+    .copy-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 12px;
+      letter-spacing: 1px;
+      transition: color 0.2s;
+    }
+
+    .copy-hint.copied {
+      color: var(--green);
+    }
+
+    /* ── Footer info ── */
+    .card-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    /* ── Loading state ── */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 40px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .loading-bar {
+      display: flex;
+      gap: 3px;
+    }
+
+    .loading-bar span {
+      width: 3px;
+      height: 14px;
+      background: var(--amber-dim);
+      animation: load-bar 0.8s ease-in-out infinite;
+    }
+
+    .loading-bar span:nth-child(2) { animation-delay: 0.1s; }
+    .loading-bar span:nth-child(3) { animation-delay: 0.2s; }
+    .loading-bar span:nth-child(4) { animation-delay: 0.3s; }
+
+    @keyframes load-bar {
+      0%, 100% { opacity: 0.3; transform: scaleY(0.6); }
+      50% { opacity: 1; transform: scaleY(1); }
+    }
+
+    /* ── Error state ── */
+    .error-msg {
+      text-align: center;
+      padding: 32px 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--red);
+    }
+
+    /* ── Bottom console ── */
+    .console {
+      margin-top: 20px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      opacity: 0.5;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .password-value {
+        font-size: 24px;
+        letter-spacing: 4px;
+      }
+      .header h1 {
+        font-size: 22px;
+      }
+    }
+
+    /* ── Fade-in animation ── */
+    .fade-in {
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header fade-in">
+      <div class="header-tag">Counter-Strike 1.6</div>
+      <h1>Server Password</h1>
+      <div class="subtitle" id="serverAddr">loading...</div>
+    </div>
+
+    <div class="card fade-in" style="animation-delay: 0.15s;">
+      <div class="card-header">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Connecting...</span>
+      </div>
+
+      <div id="content">
+        <div class="loading">
+          <div class="loading-bar">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          Fetching password...
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <span id="updatedAt">—</span>
+        <span id="autoRefresh">auto-refresh: 30s</span>
+      </div>
+    </div>
+
+    <div class="console fade-in" style="animation-delay: 0.3s;">
+      Bookmark this page · Auto-updates when password changes
+    </div>
+  </div>
+
+  <script>
+    const POLL_INTERVAL = 30000; // 30 seconds
+    let currentPassword = null;
+
+    async function fetchPassword() {
+      try {
+        const res = await fetch('/api/password');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const contentEl = document.getElementById('content');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const updatedAt = document.getElementById('updatedAt');
+
+        statusDot.classList.remove('offline');
+        statusText.textContent = 'Connected';
+
+        if (data.password) {
+          currentPassword = data.password;
+          contentEl.innerHTML = `
+            <div class="password-section">
+              <div class="password-label">Current Password</div>
+              <div class="password-value" id="pwValue" onclick="copyPassword()">${escapeHtml(data.password)}</div>
+              <div class="copy-hint" id="copyHint">click to copy</div>
+            </div>
+          `;
+        } else {
+          contentEl.innerHTML = `
+            <div class="password-section">
+              <div class="password-label">Current Password</div>
+              <div class="password-empty">No password set (server is open)</div>
+            </div>
+          `;
+        }
+
+        if (data.updated_at) {
+          const d = new Date(data.updated_at);
+          updatedAt.textContent = `updated: ${d.toLocaleString()}`;
+        }
+      } catch (err) {
+        console.error('Fetch error:', err);
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        statusDot.classList.add('offline');
+        statusText.textContent = 'Connection error';
+
+        document.getElementById('content').innerHTML = `
+          <div class="error-msg">
+            Failed to connect · Retrying in ${POLL_INTERVAL / 1000}s...
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    async function copyPassword() {
+      if (!currentPassword) return;
+      try {
+        await navigator.clipboard.writeText(currentPassword);
+        const pwEl = document.getElementById('pwValue');
+        const hintEl = document.getElementById('copyHint');
+        pwEl.classList.add('copied');
+        hintEl.classList.add('copied');
+        hintEl.textContent = 'copied!';
+        setTimeout(() => {
+          pwEl.classList.remove('copied');
+          hintEl.classList.remove('copied');
+          hintEl.textContent = 'click to copy';
+        }, 2000);
+      } catch (e) {
+        // Fallback: select the text
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('pwValue'));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+
+    // Initial fetch + polling
+    fetchPassword();
+    setInterval(fetchPassword, POLL_INTERVAL);
+  </script>
+</body>
+</html>
